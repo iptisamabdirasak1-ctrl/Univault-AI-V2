@@ -10,11 +10,8 @@ app.use(express.json({ limit: "30mb" }));
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODELS = [
-  "gemini-3.8-flash",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
-  "gemini-3.8-flash-lite",
-
 ];
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
