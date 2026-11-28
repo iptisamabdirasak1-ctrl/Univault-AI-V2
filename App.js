@@ -7,6 +7,7 @@ import WelcomeScreen from "./screens/WelcomeScreen";
 import HomeScreen from "./screens/HomeScreen";
 import TasksScreen from "./screens/TasksScreen";
 import ProfileScreen from "./screens/ProfileScreen";
+import AboutScreen from "./screens/AboutScreen";
 import { colors } from "./theme";
 
 const Stack = createNativeStackNavigator();
@@ -23,6 +24,7 @@ function MainTabs() {
           let iconName = "home-outline";
           if (route.name === "Tasks") iconName = "book-outline";
           if (route.name === "Profile") iconName = "person-outline";
+          if (route.name === "About") iconName = "information-circle-outline";
           return <Ionicons name={iconName} size={size} color={color} />;
         },
       })}
@@ -30,6 +32,8 @@ function MainTabs() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Tasks" component={TasksScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
+       <Tab.Screen name="About" component={AboutScreen} />
+
     </Tab.Navigator>
   );
 }
