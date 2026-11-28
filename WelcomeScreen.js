@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { View, Text, Image, StyleSheet, Animated, Dimensions } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { colors, spacing, radius, font } from "../theme";
-import { Ionicons } from '@expo/vector-icons';
-
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const CONFETTI_ITEMS = [
@@ -141,7 +139,7 @@ export default function WelcomeScreen({ navigation, route }) {
             },
           ]}
         >
-          <Ionicons name="book-open-outline" size={56} color="#6D28D9" />
+          
           <Image
             source={require("../assets/splash.png")}
             style={styles.logoImage}
