@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { View, Text, Image, StyleSheet, Animated, Dimensions } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { colors, spacing, radius, font } from "../theme";
+import { Ionicons } from '@expo/vector-icons';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -140,6 +141,7 @@ export default function WelcomeScreen({ navigation, route }) {
             },
           ]}
         >
+          <Ionicons name="book-open-outline" size={56} color="#6D28D9" />
           <Image
             source={require("../assets/splash.png")}
             style={styles.logoImage}
@@ -184,21 +186,17 @@ const styles = StyleSheet.create({
     zIndex: 5,
   },
   logoFrame: {
-    width: 92,
-    height: 92,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    borderWidth: 2,
-    borderColor: colors.accent,
-    justifyContent: "center",
     alignItems: "center",
-    overflow: "hidden",
-    elevation: 4,
-    marginBottom: spacing.md,
+    justifyContent: "center",
+    marginTop: 12,
+    marginBottom: 14,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    elevation: 0,
   },
   logoImage: {
-    width: "100%",
-    height: "100%",
+    width: 56,
+    height: 56,
   },
   welcomeLabel: {
     fontSize: 20,
