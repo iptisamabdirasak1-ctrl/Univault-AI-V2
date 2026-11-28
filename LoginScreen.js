@@ -71,11 +71,31 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+ screen: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: "#FAF5FF",
+    paddingHorizontal: 22,
     justifyContent: "center",
-    padding: spacing.lg,
+  },
+  glowTopRight: {
+    position: "absolute",
+    top: -50,
+    right: -40,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: "#E9D5FF",
+    opacity: 0.55,
+  },
+  glowBottomLeft: {
+    position: "absolute",
+    bottom: -60,
+    left: -40,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: "#DDD6FE",
+    opacity: 0.45,
   },
  logoBox: {
     alignItems: "center",
