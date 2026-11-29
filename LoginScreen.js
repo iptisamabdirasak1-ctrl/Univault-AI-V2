@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   logo: {
-    width: 120,
-    height: 90,
+    width: 150,
+    height: 120,
     backgroundColor: "transparent",
   },
   title: {
