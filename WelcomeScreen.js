@@ -193,8 +193,8 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   logoImage: {
-    width: 56,
-    height: 56,
+    width: 150,
+    height: 120,
   },
   welcomeLabel: {
     fontSize: 20,
