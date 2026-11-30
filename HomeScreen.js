@@ -32,7 +32,7 @@ import AppButton from "../components/AppButton";
 import { colors, spacing, radius, font } from "../theme";
 
 // IMPORTANT: Replace YOUR_LAPTOP_IP with your laptop's IPv4 address.
-const API_BASE_URL = "http://10.133.70.162:3000";
+const API_BASE_URL = "https://univault-ai-v2.onrender.com";
 
 /* -------------------------------------------------------
    SMALL COMPONENTS AND HELPERS
@@ -203,49 +203,59 @@ async function copyFileToAppStorage(sourceUri, originalName = "lesson_file") {
 
 async function backendRequest(endpoint, body) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 25000);
-
-
-  let response;
+  const timeoutId = setTimeout(() => controller.abort(), 90000);
 
   try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
-  } catch {
+
+    const responseText = await response.text();
+
+    let data;
+
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      throw new Error(
+        "Backend returned an invalid response. Check the server."
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data.error ||
+        data.message ||
+        `Server error (${response.status})`
+      );
+    }
+
+    return data;
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(
+        "AI request timed out. Please try again."
+      );
+    }
+
+    if (error.message) {
+      throw error;
+    }
+
     throw new Error(
-      "Cannot connect to UniVault AI server. Make sure the backend is running and your phone and laptop are connected to the same Wi-Fi."
+      "Cannot connect to UniVault AI server. Check your internet connection and backend."
     );
+
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const responseText = await response.text();
-  let data;
-
-  try {
-    data = JSON.parse(responseText);
-  } catch {
-    throw new Error("The backend returned an invalid response.");
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data.error ||
-      data.message ||
-      `Server error (${response.status}). Please try again.`
-    );
-  }
-
-  return data;
 }
-
-/* -------------------------------------------------------
-   READ PDF AND IMAGE THROUGH BACKEND
-------------------------------------------------------- */
-
 async function extractWithBackend(fileUri, fileName, mimeType) {
   const fileInfo = await FileSystem.getInfoAsync(fileUri);
 
