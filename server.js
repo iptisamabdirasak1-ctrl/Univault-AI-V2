@@ -49,6 +49,8 @@ async function callAI(parts, generationConfig = {}) {
         model: OPENROUTER_MODEL,
         messages: [{ role: "user", content }],
         temperature: generationConfig.temperature ?? 0.3,
+                 max_tokens:
+                    generationConfig.max_tokens ?? 4500,
         ...(generationConfig.responseMimeType === "application/json"
           ? { response_format: { type: "json_object" } }
           : {}),
@@ -165,7 +167,8 @@ ${content}
     const aiResult = await callAI(
       [{ text: prompt }],
       {
-        temperature: 0.3,
+        temperature: 0.2,
+        max_tokens: Math.min(7000, 2500+count * 180),
         responseMimeType: "application/json",
       }
     );
