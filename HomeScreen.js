@@ -16,6 +16,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { Ionicons } from "@expo/vector-icons";
 import { unzipSync, strFromU8 } from "fflate";
+import { LinearGradient } from "expo-linear-gradient";
 
 import {
   getStats,
@@ -900,19 +901,28 @@ export default function HomeScreen({ navigation }) {
      SCREEN UI
   ===================================================== */
 
+ /* =====================================================
+     SCREEN UI
+  ===================================================== */
+
   return (
-  <View style={styles.screen}>
-
-    {/* Decorative background shapes */}
-    <View pointerEvents="none" style={styles.decorTopRight} />
-    <View pointerEvents="none" style={styles.decorTopLeft} />
-    <View pointerEvents="none" style={styles.decorBottomLeft} />
-    <View pointerEvents="none" style={styles.decorBottomRight} />
-
-    <ScrollView
-      contentContainerStyle={styles.content}
-      style={{ flex: 1, backgroundColor: "transparent" }}
+    <LinearGradient
+      colors={["#240B3B", "#EDE4FF", "#F8F5FF", "#EDE4FF", "#240B3B"]}
+      locations={[0, 0.22, 0.5, 0.78, 1]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.screen}
     >
+      {/* Iftiinka dhexda (Center Shine Glow) */}
+      <LinearGradient
+        colors={["rgba(255,255,255,0.85)", "rgba(235,220,255,0.2)", "transparent"]}
+        style={styles.centerShine}
+      />
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        style={styles.transparentBg}
+      >
         <Text style={styles.greeting}>Hello, {name}!</Text>
 
         <Text style={styles.sub}>
@@ -920,20 +930,17 @@ export default function HomeScreen({ navigation }) {
         </Text>
 
         {/* STATS */}
-
         <View style={styles.row}>
           <StatBox
             color={colors.primary}
             label="Courses"
             value={stats.totalCourses}
           />
-
           <StatBox
             color={colors.accent}
             label="Pending"
             value={stats.pending}
           />
-
           <StatBox
             color={colors.primaryDark}
             label="Done"
@@ -942,7 +949,6 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         {/* COURSES */}
-
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Courses</Text>
 
@@ -1016,7 +1022,6 @@ export default function HomeScreen({ navigation }) {
         )}
 
         {/* FILES AND LESSONS */}
-
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
             {selectedCourse
@@ -1033,7 +1038,6 @@ export default function HomeScreen({ navigation }) {
                 );
                 return;
               }
-
               setFileModalVisible(true);
             }}
             style={[styles.smallBtn, styles.goldBtn]}
@@ -1110,7 +1114,6 @@ export default function HomeScreen({ navigation }) {
       </ScrollView>
 
       {/* NEW COURSE MODAL */}
-
       <Modal
         animationType="slide"
         onRequestClose={() => setCourseModalVisible(false)}
@@ -1139,10 +1142,7 @@ export default function HomeScreen({ navigation }) {
               value={courseCode}
             />
 
-            <AppButton
-              onPress={handleSaveCourse}
-              title="Save Course"
-            />
+            <AppButton onPress={handleSaveCourse} title="Save Course" />
 
             <View style={{ height: spacing.sm }} />
 
@@ -1156,7 +1156,6 @@ export default function HomeScreen({ navigation }) {
       </Modal>
 
       {/* ADD FILE MODAL */}
-
       <Modal
         animationType="slide"
         onRequestClose={() => setFileModalVisible(false)}
@@ -1164,71 +1163,87 @@ export default function HomeScreen({ navigation }) {
         visible={fileModalVisible}
       >
         <View style={styles.backdrop}>
-          <View style={styles.sheet}>
+          <View style={styles.uploadGlassSheet}>
             <Text style={styles.sheetTitle}>
-              Add File / Lesson ({selectedCourse?.name || ""})
+              Add Material ({selectedCourse?.name || ""})
             </Text>
 
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={handlePickAnyFile}
-              style={styles.openFileBtn}
-            >
-              <Ionicons
-                color={colors.primaryDark}
-                name="folder-open"
-                size={20}
-              />
+            <View style={styles.dashedUploadBox}>
+              <View style={styles.cloudIconCircle}>
+                <Ionicons color="#FFFFFF" name="cloud-upload" size={26} />
+              </View>
 
-              <Text style={styles.openFileBtnText}>
-                {fileName
-                  ? `Selected: ${fileName}`
-                  : "Open File (Choose Any File)"}
+              <Text style={styles.uploadMainTitle}>
+                Upload Your Study Material
               </Text>
-            </TouchableOpacity>
+              <Text style={styles.uploadSubText}>
+                PDF, DOCX, PPTX, Image (PNG, JPG, WEBP)
+              </Text>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handlePickAnyFile}
+                style={styles.chooseFileDarkBtn}
+              >
+                <Ionicons color="#FFFFFF" name="folder-open" size={18} />
+                <Text style={styles.chooseFileDarkBtnText}>
+                  {fileName ? fileName : "Choose File"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.orDividerRow}>
+              <View style={styles.orLine} />
+              <View style={styles.orBadge}>
+                <Text style={styles.orBadgeText}>OR</Text>
+              </View>
+              <View style={styles.orLine} />
+            </View>
 
             <TextInput
               maxLength={60}
               onChangeText={setLessonTitle}
-              placeholder="Lesson or file title"
-              placeholderTextColor={colors.muted}
-              style={styles.input}
+              placeholder="Lesson or file title..."
+              placeholderTextColor="#7E6B96"
+              style={styles.glassInput}
               value={lessonTitle}
             />
 
             <TextInput
               multiline
               onChangeText={setLessonContent}
-              placeholder="Paste lesson text or notes for AI to summarize & generate Q&A..."
-              placeholderTextColor={colors.muted}
-              style={[styles.input, styles.textArea]}
+              placeholder="Paste your lesson content here..."
+              placeholderTextColor="#7E6B96"
+              style={[styles.glassInput, styles.textArea]}
               value={lessonContent}
             />
 
             {aiLoading && (
               <View style={styles.loadingBox}>
-                <ActivityIndicator
-                  color={colors.primary}
-                  size="large"
-                />
+                <ActivityIndicator color="#3B0764" size="large" />
                 <Text style={styles.loadingText}>
                   AI is reading your file. Please wait...
                 </Text>
               </View>
             )}
 
-            <AppButton
+            <TouchableOpacity
+              activeOpacity={0.85}
               onPress={handleSaveFileLesson}
-              title="Save File"
-            />
+              style={styles.generatePackBtn}
+            >
+              <Ionicons color="#F59E0B" name="sparkles" size={18} />
+              <Text style={styles.generatePackBtnText}>
+                Save & Generate Study Pack
+              </Text>
+            </TouchableOpacity>
 
-            <View style={{ height: spacing.sm }} />
-
-            <AppButton
-              color={colors.muted}
+            <TouchableOpacity
               onPress={() => setFileModalVisible(false)}
-              title="Cancel"
-            />
+              style={styles.cancelLinkBtn}
+            >
+              <Text style={styles.cancelLinkText}>Cancel</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -1452,66 +1467,149 @@ export default function HomeScreen({ navigation }) {
           </ScrollView>
         </View>
       </Modal>
-    </View>
+    </LinearGradient>
   );
 }
 
 /* =======================================================
    STYLES
 ======================================================= */
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
-
-  decorTopRight: {
+  transparentBg: {
+    flex: 1,
+    backgroundColor: "transparent",
+  },
+  centerShine: {
     position: "absolute",
-    width: 210,
-    height: 210,
-    borderRadius: 105,
-    backgroundColor: "#E9DDFB",
-    top: -90,
-    right: -85,
-    opacity: 0.8,
+    top: "12%",
+    left: "8%",
+    right: "8%",
+    height: "65%",
+    borderRadius: 200,
   },
-
-  decorTopLeft: {
-    position: "absolute",
-    width: 115,
-    height: 115,
-    borderRadius: 58,
-    borderWidth: 18,
-    borderColor: "#E6D8F7",
-    top: 100,
-    left: -65,
-    opacity: 0.65,
+  uploadGlassSheet: {
+    backgroundColor: "rgba(243, 232, 255, 0.96)",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    padding: spacing.lg,
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
+    shadowColor: "#240B3B",
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 12,
   },
-
-  decorBottomLeft: {
-    position: "absolute",
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    backgroundColor: "#E9DDFB",
-    bottom: -90,
-    left: -95,
-    opacity: 0.65,
+  dashedUploadBox: {
+    backgroundColor: "rgba(255, 255, 255, 0.55)",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "#8B5CF6",
+    borderRadius: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 14,
+    alignItems: "center",
   },
-
-  decorBottomRight: {
-    position: "absolute",
-    width: 125,
-    height: 125,
-    borderRadius: 63,
-    borderWidth: 16,
-    borderColor: "#E6D8F7",
-    bottom: 100,
-    right: -65,
-    opacity: 0.6,
+  cloudIconCircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#3B0764",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
   },
-  
+  uploadMainTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#2E1065",
+  },
+  uploadSubText: {
+    fontSize: 12,
+    color: "#5B21B6",
+    marginTop: 2,
+    marginBottom: 12,
+    textAlign: "center",
+  },
+  chooseFileDarkBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#3B0764",
+    paddingHorizontal: 22,
+    paddingVertical: 10,
+    borderRadius: 22,
+    gap: 8,
+  },
+  chooseFileDarkBtnText: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  orDividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 12,
+  },
+  orLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "#C4B5FD",
+  },
+  orBadge: {
+    backgroundColor: "#3B0764",
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 12,
+    marginHorizontal: 8,
+  },
+  orBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  glassInput: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DDD6FE",
+    borderRadius: 14,
+    padding: 12,
+    fontSize: font.body,
+    color: "#2E1065",
+    marginBottom: 10,
+  },
+  generatePackBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#3B0764",
+    paddingVertical: 14,
+    borderRadius: 25,
+    gap: 8,
+    marginTop: 4,
+    shadowColor: "#3B0764",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  generatePackBtnText: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+    fontSize: 15,
+  },
+  cancelLinkBtn: {
+    alignItems: "center",
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  cancelLinkText: {
+    color: "#5B21B6",
+    fontWeight: "600",
+    fontSize: 14,
+  },
   content: {
     padding: spacing.lg,
     paddingTop: spacing.xl * 2,
