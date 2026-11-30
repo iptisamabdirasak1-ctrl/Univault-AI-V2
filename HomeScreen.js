@@ -901,11 +901,18 @@ export default function HomeScreen({ navigation }) {
   ===================================================== */
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        style={styles.screen}
-      >
+  <View style={styles.screen}>
+
+    {/* Decorative background shapes */}
+    <View pointerEvents="none" style={styles.decorTopRight} />
+    <View pointerEvents="none" style={styles.decorTopLeft} />
+    <View pointerEvents="none" style={styles.decorBottomLeft} />
+    <View pointerEvents="none" style={styles.decorBottomRight} />
+
+    <ScrollView
+      contentContainerStyle={styles.content}
+      style={{ flex: 1, backgroundColor: "transparent" }}
+    >
         <Text style={styles.greeting}>Hello, {name}!</Text>
 
         <Text style={styles.sub}>
@@ -1458,6 +1465,53 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
+
+  decorTopRight: {
+    position: "absolute",
+    width: 210,
+    height: 210,
+    borderRadius: 105,
+    backgroundColor: "#E9DDFB",
+    top: -90,
+    right: -85,
+    opacity: 0.8,
+  },
+
+  decorTopLeft: {
+    position: "absolute",
+    width: 115,
+    height: 115,
+    borderRadius: 58,
+    borderWidth: 18,
+    borderColor: "#E6D8F7",
+    top: 100,
+    left: -65,
+    opacity: 0.65,
+  },
+
+  decorBottomLeft: {
+    position: "absolute",
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: "#E9DDFB",
+    bottom: -90,
+    left: -95,
+    opacity: 0.65,
+  },
+
+  decorBottomRight: {
+    position: "absolute",
+    width: 125,
+    height: 125,
+    borderRadius: 63,
+    borderWidth: 16,
+    borderColor: "#E6D8F7",
+    bottom: 100,
+    right: -65,
+    opacity: 0.6,
+  },
+  
   content: {
     padding: spacing.lg,
     paddingTop: spacing.xl * 2,
