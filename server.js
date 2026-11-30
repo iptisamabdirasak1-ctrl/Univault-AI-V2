@@ -16,7 +16,8 @@ const GEMINI_MODELS = [
   
 ];
 
-const GEMINI_MODEL = GEMINI_MODEL = GEMINI_MODELS[0];
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+
 
 
 app.get("/", (req, res) => {
