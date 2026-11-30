@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#DDD6FE",
     opacity: 0.45,
   },
- logoBox: {
+  logoBox: {
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
@@ -105,23 +105,28 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     borderWidth: 0,
   },
+
   logo: {
-    width: 190,
+    width: 260,
     height: 150,
     backgroundColor: "transparent",
+    resizeMode: "contain",
   },
+
+
   title: {
     fontSize: font.hero,
     fontWeight: "bold",
     color: colors.primaryDark,
     textAlign: "center",
+    marginTop: -25,
   },
   subtitle: {
     fontSize: font.body,
     color: colors.muted,
-    textAlign: "center",
+    textAlign: "botto",
     marginTop: spacing.xs,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.xl
   },
   input: {
     backgroundColor: colors.card,
