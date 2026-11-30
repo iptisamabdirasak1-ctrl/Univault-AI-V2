@@ -203,7 +203,7 @@ async function copyFileToAppStorage(sourceUri, originalName = "lesson_file") {
 
 async function backendRequest(endpoint, body) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 90000);
+  const timeoutId = setTimeout(() => controller.abort(), 180000);
 
   try {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
