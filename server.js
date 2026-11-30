@@ -8,17 +8,9 @@ app.use(cors());
 app.use(express.json({ limit: "30mb" }));
 
 const PORT = process.env.PORT || 3000;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODELS = [
-  "gemini-3.8-flash-lite",
-  "gemini-3.8-flash",
-  
-  
-];
-
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-
-
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+const OPENROUTER_MODEL =
+  process.env.OPENROUTER_MODEL || "openai/gpt-4o";
 
 app.get("/", (req, res) => {
   res.json({
@@ -27,50 +19,63 @@ app.get("/", (req, res) => {
   });
 });
 
-async function callGemini(parts, generationConfig = {}) {
-  if (!GEMINI_API_KEY) {
-    throw new Error("Gemini API key is not configured in backend/.env");
+/* ------------------------------------------
+   OPENROUTER AI
+------------------------------------------ */
+
+async function callAI(parts, generationConfig = {}) {
+  if (!OPENROUTER_API_KEY) {
+    throw new Error("OpenRouter API key is not configured in Render.");
   }
 
-  let lastError = null;
+  const content = parts
+    .map((part) => {
+      if (part.text) return part.text;
+      return "";
+    })
+    .filter(Boolean)
+    .join("\n");
 
-  for (const modelName of GEMINI_MODELS) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-
-    console.log("🤖 Trying Gemini model:", modelName);
-    const response = await fetch(url, {
+  const response = await fetch(
+    "https://openrouter.ai/api/v1/chat/completions",
+    {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+        "Content-Type": "application/json",
+        "X-Title": "UniVault AI",
+      },
       body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig,
+        model: OPENROUTER_MODEL,
+        messages: [{ role: "user", content }],
+        temperature: generationConfig.temperature ?? 0.3,
+        ...(generationConfig.responseMimeType === "application/json"
+          ? { response_format: { type: "json_object" } }
+          : {}),
       }),
-    });
-
-    console.log("📡 Gemini status:", response.status, "for model:", modelName);
-    const data = await response.json();
-
-    if (response.ok) {
-      const resultText =
-        data.candidates?.[0]?.content?.parts
-          ?.map((part) => part.text || "")
-          .join("") || "";
-      return resultText;
     }
+  );
 
-    lastError = new Error(
-      data.error?.message || `Gemini API error: ${response.status}`
+  const data = await response.json();
+
+  if (!response.ok) {
+    console.error("OpenRouter API error:", data);
+    throw new Error(
+      data.error?.message ||
+      `OpenRouter API error: ${response.status}`
     );
-
-    if (response.status === 503 || response.status === 404 || response.status === 400) {
-      console.warn(`⚠️ Model ${modelName} returned ${response.status}, trying next model...`);
-      continue;
-    }
-
-    throw lastError;
   }
 
-  throw lastError || new Error("All Gemini models are currently unavailable.");
+  const resultText = data.choices?.[0]?.message?.content;
+
+  if (!resultText || typeof resultText !== "string") {
+    throw new Error("OpenRouter returned an empty response.");
+  }
+
+  return {
+    text: resultText,
+    model: data.model || OPENROUTER_MODEL,
+  };
 }
 
 function cleanJson(text) {
@@ -87,7 +92,6 @@ function cleanJson(text) {
 
 app.post("/api/study-pack", async (req, res) => {
   try {
-    console.log("🤖 Calling Gemini model:", GEMINI_MODEL);
     const {
       content,
       questionCount = 10,
@@ -156,7 +160,9 @@ LESSON MATERIAL:
 ${content}
 `;
 
-    const rawText = await callGemini(
+    console.log("Calling OpenRouter for study pack...");
+
+    const aiResult = await callAI(
       [{ text: prompt }],
       {
         temperature: 0.3,
@@ -167,7 +173,7 @@ ${content}
     let result;
 
     try {
-      result = JSON.parse(cleanJson(rawText));
+      result = JSON.parse(cleanJson(aiResult.text));
     } catch {
       return res.status(502).json({
         error: "AI returned invalid JSON. Please try again.",
@@ -194,16 +200,16 @@ ${content}
       )
       .slice(0, count);
 
-    if (qa.length === 0) {
+    if (!result.summary.trim() || qa.length === 0) {
       return res.status(502).json({
-        error: "AI did not generate valid questions.",
+        error: "AI did not generate a complete study pack.",
       });
     }
 
     return res.json({
       summary: result.summary.trim(),
       qa,
-      source: `Live AI (${GEMINI_MODEL})`,
+      source: `Live AI (${aiResult.model})`,
     });
   } catch (error) {
     console.error("Study pack error:", error);
@@ -271,25 +277,73 @@ Return the extracted study material as clear, organized text.
 File name: ${fileName || "Study File"}
 `;
 
-    const extractedText = await callGemini(
-      [
-        { text: prompt },
+    // Send the file as an image when it is an image.
+    // PDF requires a supported PDF input format.
+    let userContent;
+
+    if (mimeType === "application/pdf") {
+      userContent = [
+        { type: "text", text: prompt },
         {
-          inline_data: {
-            mime_type: mimeType,
-            data: base64,
+          type: "file",
+          file: {
+            filename: fileName || "study.pdf",
+            file_data: `data:application/pdf;base64,${base64}`,
           },
         },
-      ],
+      ];
+    } else {
+      userContent = [
+        { type: "text", text: prompt },
+        {
+          type: "image_url",
+          image_url: {
+            url: `data:${mimeType};base64,${base64}`,
+          },
+        },
+      ];
+    }
+
+    const response = await fetch(
+      "https://openrouter.ai/api/v1/chat/completions",
       {
-        temperature: 0.2,
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+          "Content-Type": "application/json",
+          "X-Title": "UniVault AI",
+        },
+        body: JSON.stringify({
+          model: OPENROUTER_MODEL,
+          messages: [{ role: "user", content: userContent }],
+          plugins: mimeType === "application/pdf"
+            ? [{ id: "file-parser" }]
+            : undefined,
+          temperature: 0.2,
+        }),
       }
     );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("OpenRouter file error:", data);
+      throw new Error(
+        data.error?.message ||
+        `OpenRouter file error: ${response.status}`
+      );
+    }
+
+    const extractedText = data.choices?.[0]?.message?.content;
+
+    if (!extractedText || typeof extractedText !== "string") {
+      throw new Error("AI could not read this file.");
+    }
 
     return res.json({
       content: extractedText,
       fileName: fileName || "Study File",
-      source: "Live AI File Reader",
+      source: `Live AI (${data.model || OPENROUTER_MODEL})`,
     });
   } catch (error) {
     console.error("File extraction error:", error);
