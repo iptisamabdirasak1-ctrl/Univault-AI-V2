@@ -19,6 +19,8 @@ app.get("/", (req, res) => {
   });
 });
 
+
+
 /* ------------------------------------------
    OPENROUTER AI
 ------------------------------------------ */
@@ -49,8 +51,7 @@ async function callAI(parts, generationConfig = {}) {
         model: OPENROUTER_MODEL,
         messages: [{ role: "user", content }],
         temperature: generationConfig.temperature ?? 0.3,
-                 max_tokens:
-                    generationConfig.max_tokens ?? 4500,
+        max_tokens: generationConfig.max_tokens ?? 4500,
         ...(generationConfig.responseMimeType === "application/json"
           ? { response_format: { type: "json_object" } }
           : {}),
@@ -87,6 +88,108 @@ function cleanJson(text) {
     .replace(/\s*```$/i, "")
     .trim();
 }
+
+/* ------------------------------------------
+   AI ASSISTANT CHAT
+------------------------------------------ */
+
+app.post("/api/chat", async (req, res) => {
+  try {
+    const { message, history = [], context = "" } = req.body;
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        error: "Chat message is required.",
+      });
+    }
+
+    if (!OPENROUTER_API_KEY) {
+      return res.status(500).json({
+        error: "OpenRouter API key is not configured in Render.",
+      });
+    }
+
+    const formattedHistory = Array.isArray(history)
+      ? history
+          .filter(
+            (item) =>
+              item &&
+              typeof item.text === "string" &&
+              item.text.trim() &&
+              (item.sender === "user" || item.sender === "ai")
+          )
+          .slice(-8)
+          .map((item) => ({
+            role: item.sender === "user" ? "user" : "assistant",
+            content: item.text.trim(),
+          }))
+      : [];
+
+    const systemPrompt = `
+You are UniVault AI, a helpful, clear, and accurate university study assistant.
+Help the student understand course topics, solve problems step by step, review notes, and prepare for exams.
+${context && typeof context === "string" && context.trim() ? `\nCurrent Study Context:\n${context.trim()}` : ""}
+`.trim();
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...formattedHistory,
+    ];
+
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg || lastMsg.role !== "user" || lastMsg.content !== message.trim()) {
+      messages.push({ role: "user", content: message.trim() });
+    }
+
+    const response = await fetch(
+      "[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+          "Content-Type": "application/json",
+          "X-Title": "UniVault AI",
+        },
+        body: JSON.stringify({
+          model: OPENROUTER_MODEL,
+          messages,
+          temperature: 0.4,
+          max_tokens: 2000,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("OpenRouter chat error:", data);
+      return res.status(502).json({
+        error:
+          data.error?.message ||
+          `OpenRouter chat error: ${response.status}`,
+      });
+    }
+
+    const reply = data.choices?.[0]?.message?.content;
+
+    if (!reply || typeof reply !== "string" || !reply.trim()) {
+      return res.status(502).json({
+        error: "AI returned an empty chat response.",
+      });
+    }
+
+    return res.json({
+      reply: reply.trim(),
+      model: data.model || OPENROUTER_MODEL,
+    });
+  } catch (error) {
+    console.error("Chat endpoint error:", error);
+
+    return res.status(500).json({
+      error: error.message || "Unable to process chat request.",
+    });
+  }
+});
 
 /* ------------------------------------------
    GENERATE SUMMARY AND QUESTIONS
@@ -168,7 +271,7 @@ ${content}
       [{ text: prompt }],
       {
         temperature: 0.2,
-        max_tokens: Math.min(7000, 2500+count * 180),
+        max_tokens: Math.min(7000, 2500 + count * 180),
         responseMimeType: "application/json",
       }
     );
@@ -280,8 +383,6 @@ Return the extracted study material as clear, organized text.
 File name: ${fileName || "Study File"}
 `;
 
-    // Send the file as an image when it is an image.
-    // PDF requires a supported PDF input format.
     let userContent;
 
     if (mimeType === "application/pdf") {
@@ -308,7 +409,7 @@ File name: ${fileName || "Study File"}
     }
 
     const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
+      "[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)",
       {
         method: "POST",
         headers: {
