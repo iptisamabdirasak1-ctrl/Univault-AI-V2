@@ -16,7 +16,6 @@ import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { Ionicons } from "@expo/vector-icons";
 import { unzipSync, strFromU8 } from "fflate";
-import { LinearGradient } from "expo-linear-gradient";
 
 import {
   getStats,
@@ -36,7 +35,7 @@ import { colors, spacing, radius, font } from "../theme";
 const API_BASE_URL = "https://univault-ai-v2.onrender.com";
 
 /* -------------------------------------------------------
-   SMALL COMPONENTS AND HELPERS
+SMALL COMPONENTS AND HELPERS
 ------------------------------------------------------- */
 
 function StatBox({ label, value, color }) {
@@ -106,10 +105,10 @@ function decodeXmlText(value) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, number) =>
+    .replace(/&#(\d+);/g, (_match, number) =>
       String.fromCodePoint(Number(number))
     )
-    .replace(/&#x([0-9a-f]+);/gi, (_, number) =>
+    .replace(/&#x([0-9a-f]+);/gi, (_match, number) =>
       String.fromCodePoint(parseInt(number, 16))
     );
 }
@@ -123,9 +122,7 @@ function extractXmlText(xml) {
         ...paragraph.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g),
       ];
 
-      return matches
-        .map((match) => decodeXmlText(match[1]))
-        .join("");
+      return matches.map((match) => decodeXmlText(match[1])).join("");
     })
     .filter((paragraph) => paragraph.trim())
     .join("\n");
@@ -140,9 +137,7 @@ function extractPowerPointText(xml) {
         ...paragraph.matchAll(/<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>/g),
       ];
 
-      return matches
-        .map((match) => decodeXmlText(match[1]))
-        .join("");
+      return matches.map((match) => decodeXmlText(match[1])).join("");
     })
     .filter((paragraph) => paragraph.trim())
     .join("\n");
@@ -199,7 +194,7 @@ async function copyFileToAppStorage(sourceUri, originalName = "lesson_file") {
 }
 
 /* -------------------------------------------------------
-   BACKEND REQUEST HELPER
+BACKEND REQUEST HELPER
 ------------------------------------------------------- */
 
 async function backendRequest(endpoint, body) {
@@ -230,19 +225,14 @@ async function backendRequest(endpoint, body) {
 
     if (!response.ok) {
       throw new Error(
-        data.error ||
-        data.message ||
-        `Server error (${response.status})`
+        data.error || data.message || `Server error (${response.status})`
       );
     }
 
     return data;
-
   } catch (error) {
     if (error.name === "AbortError") {
-      throw new Error(
-        "AI request timed out. Please try again."
-      );
+      throw new Error("AI request timed out. Please try again.");
     }
 
     if (error.message) {
@@ -252,11 +242,11 @@ async function backendRequest(endpoint, body) {
     throw new Error(
       "Cannot connect to UniVault AI server. Check your internet connection and backend."
     );
-
   } finally {
     clearTimeout(timeoutId);
   }
 }
+
 async function extractWithBackend(fileUri, fileName, mimeType) {
   const fileInfo = await FileSystem.getInfoAsync(fileUri);
 
@@ -292,7 +282,7 @@ async function extractWithBackend(fileUri, fileName, mimeType) {
 }
 
 /* -------------------------------------------------------
-   EXTRACT WORD AND POWERPOINT FILES LOCALLY
+EXTRACT WORD AND POWERPOINT FILES LOCALLY
 ------------------------------------------------------- */
 
 async function extractOfficeDocument(fileUri, fileName) {
@@ -308,9 +298,8 @@ async function extractOfficeDocument(fileUri, fileName) {
 
   try {
     archive = unzipSync(
-      Uint8Array.from(
-        globalThis.atob(base64),
-        (character) => character.charCodeAt(0)
+      Uint8Array.from(globalThis.atob(base64), (character) =>
+        character.charCodeAt(0)
       )
     );
   } catch {
@@ -366,7 +355,7 @@ async function extractOfficeDocument(fileUri, fileName) {
 }
 
 /* -------------------------------------------------------
-   READ TEXT FILES
+READ TEXT FILES
 ------------------------------------------------------- */
 
 async function extractPlainText(fileUri) {
@@ -382,7 +371,7 @@ async function extractPlainText(fileUri) {
 }
 
 /* -------------------------------------------------------
-   MAIN FILE READER
+MAIN FILE READER
 ------------------------------------------------------- */
 
 async function extractFileMaterial(fileUri, fileName, providedMime) {
@@ -412,11 +401,7 @@ async function extractFileMaterial(fileUri, fileName, providedMime) {
   }
 
   if (extension === "pdf" || mimeType === "application/pdf") {
-    return extractWithBackend(
-      fileUri,
-      fileName,
-      "application/pdf"
-    );
+    return extractWithBackend(fileUri, fileName, "application/pdf");
   }
 
   if (["png", "jpg", "jpeg", "webp"].includes(extension)) {
@@ -429,14 +414,10 @@ async function extractFileMaterial(fileUri, fileName, providedMime) {
 }
 
 /* -------------------------------------------------------
-   GENERATE SUMMARY AND QUESTIONS THROUGH BACKEND
+GENERATE SUMMARY AND QUESTIONS THROUGH BACKEND
 ------------------------------------------------------- */
 
-async function generateLiveStudyPack(
-  lesson,
-  questionLimit,
-  customCountText
-) {
+async function generateLiveStudyPack(lesson, questionLimit, customCountText) {
   const targetCount = resolveTargetQuestionCount(
     questionLimit,
     customCountText
@@ -459,10 +440,7 @@ async function generateLiveStudyPack(
     fileName,
   });
 
-  if (
-    typeof result.summary !== "string" ||
-    !result.summary.trim()
-  ) {
+  if (typeof result.summary !== "string" || !result.summary.trim()) {
     throw new Error("AI did not return a valid lesson summary.");
   }
 
@@ -488,7 +466,7 @@ async function generateLiveStudyPack(
 }
 
 /* =======================================================
-   HOME SCREEN
+HOME SCREEN
 ======================================================= */
 
 export default function HomeScreen({ navigation }) {
@@ -540,8 +518,7 @@ export default function HomeScreen({ navigation }) {
       const allCourses = await getAllCourses();
       setCourses(allCourses);
 
-      const targetId =
-        preferredCourseId ?? selectedCourse?.id ?? null;
+      const targetId = preferredCourseId ?? selectedCourse?.id ?? null;
 
       const chosen =
         (targetId
@@ -626,10 +603,7 @@ export default function HomeScreen({ navigation }) {
     }
 
     try {
-      await addCourse(
-        courseName.trim(),
-        courseCode.trim() || "COURSE"
-      );
+      await addCourse(courseName.trim(), courseCode.trim() || "COURSE");
 
       setCourseName("");
       setCourseCode("");
@@ -730,12 +704,10 @@ export default function HomeScreen({ navigation }) {
     }
 
     const finalTitle =
-      lessonTitle.trim() ||
-      fileName.trim().replace(/\.[^/.]+$/, "");
+      lessonTitle.trim() || fileName.trim().replace(/\.[^/.]+$/, "");
 
     const finalFile =
-      fileName.trim() ||
-      `${finalTitle.replace(/\s+/g, "_")}.txt`;
+      fileName.trim() || `${finalTitle.replace(/\s+/g, "_")}.txt`;
 
     let finalContent = lessonContent.trim();
 
@@ -792,10 +764,7 @@ export default function HomeScreen({ navigation }) {
 
       await refreshAll(selectedCourse.id);
 
-      Alert.alert(
-        "Success",
-        "Your lesson has been saved successfully."
-      );
+      Alert.alert("Success", "Your lesson has been saved successfully.");
     } catch (error) {
       Alert.alert(
         "Save Error",
@@ -865,11 +834,7 @@ export default function HomeScreen({ navigation }) {
     setQuestionLimit(nextLimit);
 
     if (activeLesson) {
-      await runAiAnalysis(
-        activeLesson,
-        nextLimit,
-        customCountText
-      );
+      await runAiAnalysis(activeLesson, nextLimit, customCountText);
     }
   };
 
@@ -879,68 +844,81 @@ export default function HomeScreen({ navigation }) {
     const parsed = parseInt(customCountText, 10);
 
     if (Number.isNaN(parsed) || parsed < 1 || parsed > 40) {
-      Alert.alert(
-        "Invalid Number",
-        "Enter a number between 1 and 40."
-      );
+      Alert.alert("Invalid Number", "Enter a number between 1 and 40.");
       return;
     }
 
     setQuestionLimit("custom");
 
     if (activeLesson) {
-      await runAiAnalysis(
-        activeLesson,
-        "custom",
-        customCountText
-      );
+      await runAiAnalysis(activeLesson, "custom", customCountText);
     }
   };
 
-  /* =====================================================
-     SCREEN UI
-  ===================================================== */
+  const progressPercent =
+    stats.total > 0 ? Math.round((stats.finished / stats.total) * 100) : 0;
 
- /* =====================================================
-     SCREEN UI
+  /* =====================================================
+  SCREEN UI
   ===================================================== */
 
   return (
-    <LinearGradient
-      colors={["#240B3B", "#EDE4FF", "#F8F5FF", "#EDE4FF", "#240B3B"]}
-      locations={[0, 0.22, 0.5, 0.78, 1]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.screen}
-    >
-      {/* Iftiinka dhexda (Center Shine Glow) */}
-      <LinearGradient
-        colors={["rgba(255,255,255,0.85)", "rgba(235,220,255,0.2)", "transparent"]}
-        style={styles.centerShine}
-      />
-
+    <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.content}
-        style={styles.transparentBg}
+        style={styles.screen}
       >
-        <Text style={styles.greeting}>Hello, {name}!</Text>
+        <View style={styles.headerTop}>
+          <View>
+            <Text style={styles.appBadge}>UniVault AI</Text>
+            <Text style={styles.greeting}>Hello, {name}!</Text>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate("AIChat")}
+            style={styles.aiTopIcon}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="chatbubble-ellipses" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
 
         <Text style={styles.sub}>
           Select a course below, open its files/lessons, and study with AI.
         </Text>
 
+        {/* STUDY PROGRESS */}
+
+        <View style={styles.progressCard}>
+          <View style={styles.progressHeader}>
+            <Text style={styles.progressTitle}>Study Progress</Text>
+            <Text style={styles.progressPercent}>{progressPercent}%</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View
+              style={[styles.progressFill, { width: `${progressPercent}%` }]}
+            />
+          </View>
+          <Text style={styles.progressSub}>
+            {stats.finished} of {stats.total} lessons completed
+          </Text>
+        </View>
+
         {/* STATS */}
+
         <View style={styles.row}>
           <StatBox
             color={colors.primary}
             label="Courses"
             value={stats.totalCourses}
           />
+
           <StatBox
             color={colors.accent}
             label="Pending"
             value={stats.pending}
           />
+
           <StatBox
             color={colors.primaryDark}
             label="Done"
@@ -948,7 +926,75 @@ export default function HomeScreen({ navigation }) {
           />
         </View>
 
+        {/* QUICK ACTIONS */}
+
+        <Text
+          style={[
+            styles.sectionTitle,
+            { marginTop: spacing.lg, marginBottom: spacing.sm },
+          ]}
+        >
+          Quick Actions
+        </Text>
+
+        <View style={styles.quickActionsRow}>
+          <TouchableOpacity
+            style={styles.quickCard}
+            onPress={() => {
+              if (!selectedCourse) {
+                Alert.alert("Select Course", "Create or select a course first.");
+                return;
+              }
+              setFileModalVisible(true);
+            }}
+            activeOpacity={0.85}
+          >
+            <View
+              style={[
+                styles.quickIconCircle,
+                { backgroundColor: colors.softPurple },
+              ]}
+            >
+              <Ionicons name="add" size={22} color={colors.primary} />
+            </View>
+            <Text style={styles.quickLabel}>Add Task</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickCard}
+            onPress={() => navigation.navigate("StudyPlanner")}
+            activeOpacity={0.85}
+          >
+            <View
+              style={[
+                styles.quickIconCircle,
+                { backgroundColor: colors.goldLight },
+              ]}
+            >
+              <Ionicons name="calendar" size={20} color={colors.accent} />
+            </View>
+            <Text style={styles.quickLabel}>Schedule</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickCard}
+            onPress={() => navigation.navigate("AIChat")}
+            activeOpacity={0.85}
+          >
+            <View
+              style={[
+                styles.quickIconCircle,
+                { backgroundColor: colors.softPurple },
+              ]}
+            >
+              <Ionicons name="sparkles" size={20} color={colors.primaryDark} />
+            </View>
+            <Text style={styles.quickLabel}>AI Chat</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* COURSES */}
+
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Courses</Text>
 
@@ -1022,6 +1068,7 @@ export default function HomeScreen({ navigation }) {
         )}
 
         {/* FILES AND LESSONS */}
+
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
             {selectedCourse
@@ -1038,6 +1085,7 @@ export default function HomeScreen({ navigation }) {
                 );
                 return;
               }
+
               setFileModalVisible(true);
             }}
             style={[styles.smallBtn, styles.goldBtn]}
@@ -1114,6 +1162,7 @@ export default function HomeScreen({ navigation }) {
       </ScrollView>
 
       {/* NEW COURSE MODAL */}
+
       <Modal
         animationType="slide"
         onRequestClose={() => setCourseModalVisible(false)}
@@ -1142,7 +1191,10 @@ export default function HomeScreen({ navigation }) {
               value={courseCode}
             />
 
-            <AppButton onPress={handleSaveCourse} title="Save Course" />
+            <AppButton
+              onPress={handleSaveCourse}
+              title="Save Course"
+            />
 
             <View style={{ height: spacing.sm }} />
 
@@ -1156,6 +1208,7 @@ export default function HomeScreen({ navigation }) {
       </Modal>
 
       {/* ADD FILE MODAL */}
+
       <Modal
         animationType="slide"
         onRequestClose={() => setFileModalVisible(false)}
@@ -1163,87 +1216,71 @@ export default function HomeScreen({ navigation }) {
         visible={fileModalVisible}
       >
         <View style={styles.backdrop}>
-          <View style={styles.uploadGlassSheet}>
+          <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>
-              Add Material ({selectedCourse?.name || ""})
+              Add File / Lesson ({selectedCourse?.name || ""})
             </Text>
 
-            <View style={styles.dashedUploadBox}>
-              <View style={styles.cloudIconCircle}>
-                <Ionicons color="#FFFFFF" name="cloud-upload" size={26} />
-              </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handlePickAnyFile}
+              style={styles.openFileBtn}
+            >
+              <Ionicons
+                color={colors.primaryDark}
+                name="folder-open"
+                size={20}
+              />
 
-              <Text style={styles.uploadMainTitle}>
-                Upload Your Study Material
+              <Text style={styles.openFileBtnText}>
+                {fileName
+                  ? `Selected: ${fileName}`
+                  : "Open File (Choose Any File)"}
               </Text>
-              <Text style={styles.uploadSubText}>
-                PDF, DOCX, PPTX, Image (PNG, JPG, WEBP)
-              </Text>
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handlePickAnyFile}
-                style={styles.chooseFileDarkBtn}
-              >
-                <Ionicons color="#FFFFFF" name="folder-open" size={18} />
-                <Text style={styles.chooseFileDarkBtnText}>
-                  {fileName ? fileName : "Choose File"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.orDividerRow}>
-              <View style={styles.orLine} />
-              <View style={styles.orBadge}>
-                <Text style={styles.orBadgeText}>OR</Text>
-              </View>
-              <View style={styles.orLine} />
-            </View>
+            </TouchableOpacity>
 
             <TextInput
               maxLength={60}
               onChangeText={setLessonTitle}
-              placeholder="Lesson or file title..."
-              placeholderTextColor="#7E6B96"
-              style={styles.glassInput}
+              placeholder="Lesson or file title"
+              placeholderTextColor={colors.muted}
+              style={styles.input}
               value={lessonTitle}
             />
 
             <TextInput
               multiline
               onChangeText={setLessonContent}
-              placeholder="Paste your lesson content here..."
-              placeholderTextColor="#7E6B96"
-              style={[styles.glassInput, styles.textArea]}
+              placeholder="Paste lesson text or notes for AI to summarize & generate Q&A..."
+              placeholderTextColor={colors.muted}
+              style={[styles.input, styles.textArea]}
               value={lessonContent}
             />
 
             {aiLoading && (
               <View style={styles.loadingBox}>
-                <ActivityIndicator color="#3B0764" size="large" />
+                <ActivityIndicator
+                  color={colors.primary}
+                  size="large"
+                />
                 <Text style={styles.loadingText}>
                   AI is reading your file. Please wait...
                 </Text>
               </View>
             )}
 
-            <TouchableOpacity
-              activeOpacity={0.85}
+            <AppButton
               onPress={handleSaveFileLesson}
-              style={styles.generatePackBtn}
-            >
-              <Ionicons color="#F59E0B" name="sparkles" size={18} />
-              <Text style={styles.generatePackBtnText}>
-                Save & Generate Study Pack
-              </Text>
-            </TouchableOpacity>
+              title="Save File"
+            />
 
-            <TouchableOpacity
+            <View style={{ height: spacing.sm }} />
+
+            <AppButton
+              color={colors.muted}
               onPress={() => setFileModalVisible(false)}
-              style={styles.cancelLinkBtn}
-            >
-              <Text style={styles.cancelLinkText}>Cancel</Text>
-            </TouchableOpacity>
+              title="Cancel"
+            />
           </View>
         </View>
       </Modal>
@@ -1393,16 +1430,13 @@ export default function HomeScreen({ navigation }) {
                         { key: 30, label: "30" },
                         { key: "custom", label: "Custom" },
                       ].map((option) => {
-                        const isActive =
-                          questionLimit === option.key;
+                        const isActive = questionLimit === option.key;
 
                         return (
                           <TouchableOpacity
                             activeOpacity={0.85}
                             key={String(option.key)}
-                            onPress={() =>
-                              handleChangeLimit(option.key)
-                            }
+                            onPress={() => handleChangeLimit(option.key)}
                             style={[
                               styles.filterChip,
                               isActive && styles.filterChipActive,
@@ -1467,165 +1501,94 @@ export default function HomeScreen({ navigation }) {
           </ScrollView>
         </View>
       </Modal>
-    </LinearGradient>
+    </View>
   );
 }
 
 /* =======================================================
-   STYLES
+STYLES
 ======================================================= */
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  transparentBg: {
-    flex: 1,
-    backgroundColor: "transparent",
-  },
-  centerShine: {
-    position: "absolute",
-    top: "12%",
-    left: "8%",
-    right: "8%",
-    height: "65%",
-    borderRadius: 200,
-  },
-  uploadGlassSheet: {
-    backgroundColor: "rgba(243, 232, 255, 0.96)",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: spacing.lg,
-    borderWidth: 1.5,
-    borderColor: "#FFFFFF",
-    shadowColor: "#240B3B",
-    shadowOffset: { width: 0, height: -6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 12,
-  },
-  dashedUploadBox: {
-    backgroundColor: "rgba(255, 255, 255, 0.55)",
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: "#8B5CF6",
-    borderRadius: 20,
-    paddingVertical: 18,
-    paddingHorizontal: 14,
-    alignItems: "center",
-  },
-  cloudIconCircle: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: "#3B0764",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  uploadMainTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#2E1065",
-  },
-  uploadSubText: {
-    fontSize: 12,
-    color: "#5B21B6",
-    marginTop: 2,
-    marginBottom: 12,
-    textAlign: "center",
-  },
-  chooseFileDarkBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#3B0764",
-    paddingHorizontal: 22,
-    paddingVertical: 10,
-    borderRadius: 22,
-    gap: 8,
-  },
-  chooseFileDarkBtnText: {
-    color: "#FFFFFF",
-    fontWeight: "bold",
-    fontSize: 14,
-  },
-  orDividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 12,
-  },
-  orLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "#C4B5FD",
-  },
-  orBadge: {
-    backgroundColor: "#3B0764",
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-    borderRadius: 12,
-    marginHorizontal: 8,
-  },
-  orBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "bold",
-  },
-  glassInput: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#DDD6FE",
-    borderRadius: 14,
-    padding: 12,
-    fontSize: font.body,
-    color: "#2E1065",
-    marginBottom: 10,
-  },
-  generatePackBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#3B0764",
-    paddingVertical: 14,
-    borderRadius: 25,
-    gap: 8,
-    marginTop: 4,
-    shadowColor: "#3B0764",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  generatePackBtnText: {
-    color: "#FFFFFF",
-    fontWeight: "bold",
-    fontSize: 15,
-  },
-  cancelLinkBtn: {
-    alignItems: "center",
-    paddingVertical: 10,
-    marginTop: 4,
-  },
-  cancelLinkText: {
-    color: "#5B21B6",
-    fontWeight: "600",
-    fontSize: 14,
+    backgroundColor: colors.bg,
   },
   content: {
     padding: spacing.lg,
-    paddingTop: spacing.xl * 2,
+    paddingTop: spacing.xl * 1.8,
     paddingBottom: spacing.xl * 2,
+  },
+  headerTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  appBadge: {
+    fontSize: font.small,
+    fontWeight: "bold",
+    color: colors.accent,
+    textTransform: "uppercase",
+    letterSpacing: 1,
   },
   greeting: {
     fontSize: font.hero,
     fontWeight: "bold",
     color: colors.primaryDark,
   },
+  aiTopIcon: {
+    backgroundColor: colors.primary,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 3,
+  },
   sub: {
     fontSize: font.body,
     color: colors.muted,
     marginTop: spacing.xs,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     lineHeight: 22,
+  },
+  progressCard: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    elevation: 3,
+  },
+  progressHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  progressTitle: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+    fontSize: font.body,
+  },
+  progressPercent: {
+    color: colors.goldLight,
+    fontWeight: "bold",
+    fontSize: 18,
+  },
+  progressTrack: {
+    height: 10,
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderRadius: 6,
+    marginVertical: spacing.sm,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: colors.accent,
+    borderRadius: 6,
+  },
+  progressSub: {
+    color: colors.softPurple,
+    fontSize: font.small,
   },
   row: {
     flexDirection: "row",
@@ -1650,6 +1613,34 @@ const styles = StyleSheet.create({
     fontSize: font.small,
     color: colors.muted,
     marginTop: spacing.xs,
+  },
+  quickActionsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  quickCard: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 1,
+  },
+  quickIconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
+  },
+  quickLabel: {
+    fontSize: font.small,
+    fontWeight: "bold",
+    color: colors.primaryDark,
   },
   sectionHeader: {
     flexDirection: "row",
